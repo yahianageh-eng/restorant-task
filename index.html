@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Restaurant Inventory Management</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <!-- Login Screen -->
+    <div id="login-screen" class="login-container">
+        <div class="login-card">
+            <h1>🍽️ Restaurant Inventory Manager</h1>
+            <p class="subtitle">Manage your restaurant inventory with ease</p>
+            <form id="login-form">
+                <div class="form-group">
+                    <label for="username">Username:</label>
+                    <input type="text" id="username" required placeholder="Enter username" value="admin">
+                </div>
+                <div class="form-group">
+                    <label for="password">Password:</label>
+                    <input type="password" id="password" required placeholder="Enter password" value="admin123">
+                </div>
+                <button type="submit" class="btn btn-primary">Login</button>
+            </form>
+            <div class="login-info">
+                <p><strong>Note:</strong> Use admin/admin123 to login. Data is stored locally in your browser.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Application -->
+    <div id="app" class="app-container" style="display: none;">
+        <!-- Header -->
+        <header class="app-header">
+            <div class="header-left">
+                <h1>🍽️ Inventory Manager</h1>
+                <span id="session-timer" class="session-timer"></span>
+            </div>
+            <div class="header-right">
+                <button id="settings-btn" class="btn btn-secondary">⚙️ Settings</button>
+                <button id="logout-btn" class="btn btn-danger">Logout</button>
+            </div>
+        </header>
+
+        <!-- Navigation -->
+        <nav class="app-nav">
+            <button class="nav-btn active" data-page="dashboard">📊 Dashboard</button>
+            <button class="nav-btn" data-page="inventory">📦 Inventory</button>
+            <button class="nav-btn" data-page="reports">📈 Reports</button>
+            <button class="nav-btn" data-page="audit">📋 Audit Log</button>
+            <button class="nav-btn" data-page="import-export">💾 Import/Export</button>
+            <button class="nav-btn" data-page="database">🗄️ Database</button>
+        </nav>
+
+        <!-- Main Content -->
+        <main class="app-main">
+            <!-- Dashboard Page -->
+            <div id="dashboard-page" class="page active">
+                <div class="page-header">
+                    <h2>Dashboard</h2>
+                    <div class="alert-banner" id="alert-banner" style="display: none;"></div>
+                </div>
+                
+                <div class="kpi-grid">
+                    <div class="kpi-card">
+                        <h3>Total Items</h3>
+                        <span id="total-items" class="kpi-value">0</span>
+                    </div>
+                    <div class="kpi-card">
+                        <h3>Inventory Value</h3>
+                        <span id="inventory-value" class="kpi-value">$0</span>
+                    </div>
+                    <div class="kpi-card warning">
+                        <h3>Near Expiry</h3>
+                        <span id="near-expiry" class="kpi-value">0</span>
+                    </div>
+                    <div class="kpi-card danger">
+                        <h3>Expired Items</h3>
+                        <span id="expired-items" class="kpi-value">0</span>
+                    </div>
+                    <div class="kpi-card danger">
+                        <h3>Low Stock</h3>
+                        <span id="low-stock" class="kpi-value">0</span>
+                    </div>
+                </div>
+
+                <div class="dashboard-content">
+                    <div class="chart-container">
+                        <h3>Top Consumed Items (This Month)</h3>
+                        <canvas id="consumption-chart" width="400" height="200"></canvas>
+                    </div>
+                    <div class="recommendations">
+                        <h3>Use These First (FEFO)</h3>
+                        <div id="fefo-list" class="recommendation-list"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Inventory Page -->
+            <div id="inventory-page" class="page">
+                <div class="page-header">
+                    <h2>Inventory Management</h2>
+                    <div class="inventory-controls">
+                        <button id="add-product-btn" class="btn btn-primary">+ Add Product</button>
+                        <button id="bulk-actions-btn" class="btn btn-secondary">Bulk Actions</button>
+                    </div>
+                </div>
+
+                <div class="inventory-filters">
+                    <input type="text" id="search-input" placeholder="Search products..." class="search-input">
+                    <select id="category-filter" class="filter-select">
+                        <option value="">All Categories</option>
+                    </select>
+                    <select id="location-filter" class="filter-select">
+                        <option value="">All Locations</option>
+                    </select>
+                    <select id="status-filter" class="filter-select">
+                        <option value="">All Status</option>
+                        <option value="OK">OK</option>
+                        <option value="NEAR_EXPIRY">Near Expiry</option>
+                        <option value="EXPIRED">Expired</option>
+                        <option value="OUT_OF_STOCK">Out of Stock</option>
+                    </select>
+                </div>
+
+                <div class="inventory-table-container">
+                    <table id="inventory-table" class="inventory-table">
+                        <thead>
+                            <tr>
+                                <th><input type="checkbox" id="select-all"></th>
+                                <th>Name</th>
+                                <th>Category</th>
+                                <th>Location</th>
+                                <th>Quantity</th>
+                                <th>Expiry Date</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="inventory-tbody">
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="pagination">
+                    <button id="prev-page" class="btn btn-secondary">Previous</button>
+                    <span id="page-info">Page 1 of 1</span>
+                    <button id="next-page" class="btn btn-secondary">Next</button>
+                </div>
+            </div>
+
+            <!-- Reports Page -->
+            <div id="reports-page" class="page">
+                <div class="page-header">
+                    <h2>Reports</h2>
+                    <div class="report-controls">
+                        <select id="report-type" class="filter-select">
+                            <option value="weekly">Weekly Report</option>
+                            <option value="monthly">Monthly Report</option>
+                            <option value="custom">Custom Range</option>
+                        </select>
+                        <input type="date" id="report-start-date" class="date-input">
+                        <input type="date" id="report-end-date" class="date-input">
+                        <button id="generate-report" class="btn btn-primary">Generate Report</button>
+                        <button id="export-csv" class="btn btn-secondary">Export CSV</button>
+                        <button id="print-report" class="btn btn-secondary">Print</button>
+                    </div>
+                </div>
+
+                <div id="report-content" class="report-content">
+                    <p>Select a report type and date range to generate reports.</p>
+                </div>
+            </div>
+
+            <!-- Audit Log Page -->
+            <div id="audit-page" class="page">
+                <div class="page-header">
+                    <h2>Audit Log</h2>
+                    <div class="audit-filters">
+                        <select id="audit-action-filter" class="filter-select">
+                            <option value="">All Actions</option>
+                            <option value="ADD">Add Product</option>
+                            <option value="EDIT">Edit Product</option>
+                            <option value="REMOVE">Remove Product</option>
+                            <option value="CONSUME">Consume Item</option>
+                            <option value="TRANSFER">Transfer</option>
+                        </select>
+                        <input type="date" id="audit-start-date" class="date-input">
+                        <input type="date" id="audit-end-date" class="date-input">
+                        <button id="filter-audit" class="btn btn-primary">Filter</button>
+                    </div>
+                </div>
+
+                <div class="audit-table-container">
+                    <table id="audit-table" class="audit-table">
+                        <thead>
+                            <tr>
+                                <th>Timestamp</th>
+                                <th>Action</th>
+                                <th>Product</th>
+                                <th>Details</th>
+                                <th>User</th>
+                            </tr>
+                        </thead>
+                        <tbody id="audit-tbody">
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Import/Export Page -->
+            <div id="import-export-page" class="page">
+                <div class="page-header">
+                    <h2>Import/Export</h2>
+                </div>
+
+                <div class="import-export-content">
+                    <div class="import-section">
+                        <h3>Import Data</h3>
+                        <input type="file" id="csv-file-input" accept=".csv" class="file-input">
+                        <button id="import-csv" class="btn btn-primary">Import CSV</button>
+                        <div id="import-preview" class="import-preview"></div>
+                    </div>
+
+                    <div class="export-section">
+                        <h3>Export Data</h3>
+                        <button id="export-inventory" class="btn btn-secondary">Export Inventory (CSV)</button>
+                        <button id="export-audit" class="btn btn-secondary">Export Audit Log (CSV)</button>
+                        <button id="backup-data" class="btn btn-primary">Backup All Data (JSON)</button>
+                    </div>
+
+                    <div class="restore-section">
+                        <h3>Restore Data</h3>
+                        <input type="file" id="backup-file-input" accept=".json" class="file-input">
+                        <button id="restore-data" class="btn btn-warning">Restore from Backup</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Database Management Page -->
+            <div id="database-page" class="page">
+                <div class="page-header">
+                    <h2>Database Management</h2>
+                    <div class="database-controls">
+                        <button id="refresh-stats" class="btn btn-primary">🔄 Refresh Stats</button>
+                        <button id="clear-database" class="btn btn-danger">🗑️ Clear All Data</button>
+                    </div>
+                </div>
+
+                <div class="database-content">
+                    <div class="database-stats">
+                        <h3>Database Statistics</h3>
+                        <div class="stats-grid">
+                            <div class="stat-card">
+                                <h4>Products</h4>
+                                <span id="db-products-count" class="stat-value">0</span>
+                            </div>
+                            <div class="stat-card">
+                                <h4>Audit Logs</h4>
+                                <span id="db-audit-count" class="stat-value">0</span>
+                            </div>
+                            <div class="stat-card">
+                                <h4>Locations</h4>
+                                <span id="db-locations-count" class="stat-value">0</span>
+                            </div>
+                            <div class="stat-card">
+                                <h4>Categories</h4>
+                                <span id="db-categories-count" class="stat-value">0</span>
+                            </div>
+                            <div class="stat-card">
+                                <h4>Settings</h4>
+                                <span id="db-settings-count" class="stat-value">0</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="database-actions">
+                        <div class="action-section">
+                            <h3>Database Operations</h3>
+                            <div class="action-buttons">
+                                <button id="init-sample-data" class="btn btn-success">📦 Initialize Sample Data</button>
+                                <button id="export-database" class="btn btn-secondary">💾 Export Database</button>
+                                <button id="import-database" class="btn btn-warning">📥 Import Database</button>
+                            </div>
+                        </div>
+
+                        <div class="action-section">
+                            <h3>Database Information</h3>
+                            <div class="db-info">
+                                <p><strong>Database Name:</strong> <span id="db-name">RestaurantInventoryDB</span></p>
+                                <p><strong>Version:</strong> <span id="db-version">2</span></p>
+                                <p><strong>Storage Type:</strong> <span id="db-storage-type">IndexedDB</span></p>
+                                <p><strong>Last Updated:</strong> <span id="db-last-updated">-</span></p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="database-logs">
+                        <h3>Recent Database Operations</h3>
+                        <div id="db-operations-log" class="operations-log">
+                            <p class="log-entry">Database initialized successfully</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Modals -->
+    <!-- Add/Edit Product Modal -->
+    <div id="product-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="modal-title">Add Product</h3>
+                <button class="modal-close">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="product-form">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="product-name">Name *</label>
+                            <input type="text" id="product-name" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="product-category">Category *</label>
+                            <select id="product-category" required>
+                                <option value="">Select Category</option>
+                                <option value="Dairy">Dairy</option>
+                                <option value="Meat">Meat</option>
+                                <option value="Vegetables">Vegetables</option>
+                                <option value="Dry Goods">Dry Goods</option>
+                                <option value="Beverages">Beverages</option>
+                                <option value="Spices">Spices</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="product-location">Storage Location *</label>
+                            <select id="product-location" required>
+                                <option value="">Select Location</option>
+                                <option value="Fridge A">Fridge A</option>
+                                <option value="Fridge B">Fridge B</option>
+                                <option value="Freezer">Freezer</option>
+                                <option value="Dry Store">Dry Store</option>
+                                <option value="Warehouse">Warehouse</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="product-quantity">Quantity *</label>
+                            <input type="number" id="product-quantity" step="0.01" required>
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="product-unit">Unit *</label>
+                            <select id="product-unit" required>
+                                <option value="">Select Unit</option>
+                                <option value="kg">kg</option>
+                                <option value="g">g</option>
+                                <option value="L">L</option>
+                                <option value="ml">ml</option>
+                                <option value="pieces">pieces</option>
+                                <option value="boxes">boxes</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="product-batch">Batch Number</label>
+                            <input type="text" id="product-batch">
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="product-received">Received Date *</label>
+                            <input type="date" id="product-received" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="product-expiry">Expiry Date</label>
+                            <input type="date" id="product-expiry">
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="product-cost">Cost per Unit</label>
+                            <input type="number" id="product-cost" step="0.01">
+                        </div>
+                        <div class="form-group">
+                            <label for="product-supplier">Supplier</label>
+                            <input type="text" id="product-supplier">
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="product-threshold">Min Threshold *</label>
+                            <input type="number" id="product-threshold" step="0.01" required>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="product-notes">Notes</label>
+                        <textarea id="product-notes" rows="3"></textarea>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary modal-close">Cancel</button>
+                <button type="submit" form="product-form" class="btn btn-primary">Save Product</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Use/Transfer Modal -->
+    <div id="action-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="action-modal-title">Record Use</h3>
+                <button class="modal-close">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="action-form">
+                    <div class="form-group">
+                        <label for="action-type">Action Type</label>
+                        <select id="action-type" required>
+                            <option value="consume">Use/Consume</option>
+                            <option value="transfer">Transfer to Location</option>
+                            <option value="waste">Mark as Waste</option>
+                        </select>
+                    </div>
+                    <div class="form-group" id="transfer-location-group" style="display: none;">
+                        <label for="transfer-location">Transfer to Location</label>
+                        <select id="transfer-location">
+                            <option value="">Select Location</option>
+                            <option value="Fridge A">Fridge A</option>
+                            <option value="Fridge B">Fridge B</option>
+                            <option value="Freezer">Freezer</option>
+                            <option value="Dry Store">Dry Store</option>
+                            <option value="Warehouse">Warehouse</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="action-quantity">Quantity</label>
+                        <input type="number" id="action-quantity" step="0.01" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="action-reason">Reason/Dish Name</label>
+                        <input type="text" id="action-reason" placeholder="e.g., Used for Pasta Carbonara">
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary modal-close">Cancel</button>
+                <button type="submit" form="action-form" class="btn btn-primary">Record Action</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Settings Modal -->
+    <div id="settings-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Settings</h3>
+                <button class="modal-close">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="settings-form">
+                    <div class="form-group">
+                        <label for="session-timeout">Session Timeout (minutes)</label>
+                        <input type="number" id="session-timeout" min="5" max="480" value="30">
+                    </div>
+                    <div class="form-group">
+                        <label for="expiry-warning-days">Expiry Warning Days</label>
+                        <input type="number" id="expiry-warning-days" min="1" max="30" value="7">
+                    </div>
+                    <div class="form-group">
+                        <label for="change-passphrase">Change Passphrase</label>
+                        <input type="password" id="new-passphrase" placeholder="New passphrase">
+                        <input type="password" id="confirm-passphrase" placeholder="Confirm passphrase">
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary modal-close">Cancel</button>
+                <button type="submit" form="settings-form" class="btn btn-primary">Save Settings</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
